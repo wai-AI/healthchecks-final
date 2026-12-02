@@ -3,7 +3,7 @@ from os import getenv
 forwarded_allow_ips = "*"
 secure_scheme_headers = {"X-FORWARDED-PROTO": "https"}
 # Disable control socket, will not be using it
-control_socket = ""
+control_socket_disable = True
 
 # If $GUNICORN_WORKERS is set, use that.
 # Next, if $UWSGI_PROCESSES is set, use that (for backwards compatibility).
