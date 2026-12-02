@@ -7,3 +7,11 @@ __pycache__/
 hc.sqlite
 hc/local_settings.py
 static-collected
+
+# Terraform and Terragrunt
+.terraform/
+.terragrunt-cache/
+*.tfstate*
+*.tfplan
+_backend.tf
+_provider.tf
