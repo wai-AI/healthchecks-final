@@ -3,6 +3,19 @@ FROM healthchecks/healthchecks:v5.0.3@sha256:5eb96eb72dc63ac24743f1c0fc446993115
 
 COPY --from=adapter --chmod=0755 /lambda-adapter /opt/extensions/lambda-adapter
 
+USER root
+
+RUN apt-get -o Acquire::Retries=0 update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=0 upgrade -y --with-new-pkgs \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps oauthlib==4.0.1 \
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip/_bundled
+
+USER hc
+
 ARG SITE_VERSION=local
 
 ENV SITE_NAME="Pavlo Healthchecks ${SITE_VERSION}" \
