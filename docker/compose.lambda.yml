@@ -1,0 +1,22 @@
+services:
+  web-lambda:
+    image: pavlo-healthchecks-lambda:local
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: deploy/lambda/Dockerfile
+    env_file:
+      - .env
+    environment:
+      GUNICORN_PORT: "8080"
+      GUNICORN_WORKERS: "1"
+      SITE_NAME: "Pavlo Healthchecks Lambda Local"
+      SITE_ROOT: "http://localhost:8080"
+      PING_ENDPOINT: "http://localhost:8080/ping/"
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    depends_on:
+      - db
