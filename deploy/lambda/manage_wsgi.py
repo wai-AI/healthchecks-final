@@ -187,7 +187,22 @@ def create_demo_user():
     )
 
 
+def prune_token_bucket():
+    configure_django()
+
+    from django.core.management import call_command
+
+    call_command("prunetokenbucket")
+
+
 def dispatch(event):
+    if event == {"action": "prunetokenbucket"}:
+        subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "prunetokenbucket"],
+            check=True,
+            timeout=90,
+        )
+        return "200 OK", {"action": "prunetokenbucket", "status": "completed"}
     if isinstance(event, dict) and event.get("action") == "create-demo-user":
         email = event.get("email")
         password = event.get("password")
@@ -255,5 +270,7 @@ def application(environ, start_response):
 if __name__ == "__main__":
     if sys.argv[1:] == ["create-demo-user"]:
         create_demo_user()
+    elif sys.argv[1:] == ["prunetokenbucket"]:
+        prune_token_bucket()
     else:
         migrate_database()
