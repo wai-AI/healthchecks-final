@@ -22,6 +22,9 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps oauthlib=
 COPY --chmod=0644 deploy/lambda/manage_wsgi.py /opt/healthchecks/manage_wsgi.py
 COPY --chmod=0644 deploy/lambda/rds-us-east-1.crt /opt/healthchecks/rds-us-east-1.crt
 
+COPY --chmod=0644 deploy/lambda/send_email_inline.py /tmp/send_email_inline.py
+RUN python /tmp/send_email_inline.py && rm /tmp/send_email_inline.py
+
 USER hc
 
 ENV SITE_NAME="Pavlo Healthchecks ${SITE_VERSION}" \
