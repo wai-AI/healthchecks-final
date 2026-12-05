@@ -6,7 +6,8 @@ import boto3
 
 
 def load_application():
-    response = boto3.client("secretsmanager").get_secret_value(
+    secrets = boto3.client("secretsmanager")
+    response = secrets.get_secret_value(
         SecretId=os.environ["WEB_DATABASE_SECRET_ARN"]
     )
     web = json.loads(response["SecretString"])
@@ -21,6 +22,19 @@ def load_application():
         PGCONNECT_TIMEOUT="5",
         SECRET_KEY=web["django_secret_key"],
     )
+
+    if smtp_arn := os.getenv("SES_SMTP_SECRET_ARN"):
+        smtp = json.loads(secrets.get_secret_value(SecretId=smtp_arn)["SecretString"])
+        os.environ.update(
+            EMAIL_HOST=smtp["host"],
+            EMAIL_HOST_USER=smtp["username"],
+            EMAIL_HOST_PASSWORD=smtp["password"],
+            EMAIL_PORT="587",
+            EMAIL_USE_TLS="True",
+            EMAIL_USE_SSL="False",
+            DEFAULT_FROM_EMAIL=smtp["from_email"],
+            SERVER_EMAIL=smtp["from_email"],
+        )
 
     from hc.wsgi import application
     from django.db import connection
