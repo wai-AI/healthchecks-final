@@ -67,16 +67,16 @@ resource "aws_sns_topic_policy" "alarms" {
         Effect    = "Allow"
         Principal = { AWS = "arn:aws:iam::${local.account}:root" }
         Action = [
-            "SNS:AddPermission",
-            "SNS:DeleteTopic",
-            "SNS:GetTopicAttributes",
-            "SNS:ListSubscriptionsByTopic",
-            "SNS:Publish",
-            "SNS:RemovePermission",
-            "SNS:SetTopicAttributes",
-            "SNS:Subscribe",
+          "SNS:AddPermission",
+          "SNS:DeleteTopic",
+          "SNS:GetTopicAttributes",
+          "SNS:ListSubscriptionsByTopic",
+          "SNS:Publish",
+          "SNS:RemovePermission",
+          "SNS:SetTopicAttributes",
+          "SNS:Subscribe",
         ]
-        Resource  = aws_sns_topic.alarms.arn
+        Resource = aws_sns_topic.alarms.arn
       },
       {
         Sid       = "CloudWatchAlarmNotifications"

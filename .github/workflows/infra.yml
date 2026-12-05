@@ -1,0 +1,181 @@
+name: Dev infrastructure
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &monitoring_paths
+      - '.github/workflows/infra.yml'
+      - 'infra/modules/monitoring/**'
+      - 'infra/environments/dev/monitoring/**'
+  push:
+    branches: [main]
+    paths: *monitoring_paths
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  AWS_PAGER: ''
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: '0'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan-dev:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: dev-plan
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup
+        name: Install Terraform and Terragrunt
+        run: |
+          bin="$RUNNER_TEMP/infra-bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o terraform.zip \
+            https://releases.hashicorp.com/terraform/1.16.0/terraform_1.16.0_linux_amd64.zip
+          curl -fsSL --retry 3 -o terragrunt \
+            https://github.com/gruntwork-io/terragrunt/releases/download/v1.1.4/terragrunt_linux_amd64
+          sha256sum --check --strict <<'CHECKSUMS'
+          41d05b927aa174f15d1228c4eba832a323b716c68b415ef5a00179f46cc602d3  terraform.zip
+          a2640da8455fa5f3671167e6373832b0907b9dc972dd01c2093cc7808934e158  terragrunt
+          CHECKSUMS
+          unzip -q terraform.zip terraform -d "$bin"
+          install -m 0755 terragrunt "$bin/terragrunt"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        run: |
+          terraform fmt -check -diff infra/modules/monitoring
+          terragrunt hcl fmt --check --file=infra/environments/dev/monitoring/terragrunt.hcl
+
+      - name: Run TFLint
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/tflint.zip" \
+            https://github.com/terraform-linters/tflint/releases/download/v0.64.0/tflint_linux_amd64.zip
+          (
+            cd "$RUNNER_TEMP"
+            echo 'cca9d13e2e1d7a2c627af60ff899a3c9b74212899416aeb96ec764d2ef954537  tflint.zip' |
+              sha256sum --check --strict
+          )
+          unzip -q "$RUNNER_TEMP/tflint.zip" tflint -d "$RUNNER_TEMP/infra-bin"
+          tflint --chdir=infra/modules/monitoring \
+            --disable-rule=terraform_required_version \
+            --disable-rule=terraform_required_providers
+
+      - name: Scan monitoring configuration with Trivy
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE/infra/modules/monitoring:/scan:ro" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config --exit-code 0 /scan
+
+      - name: Assume dev plan role
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-1
+          role-to-assume: arn:aws:iam::022784798189:role/pavlo-hc-github-infra-plan-dev
+          allowed-account-ids: '022784798189'
+          role-session-name: infra-plan-dev-${{ github.run_id }}
+
+      - name: Validate monitoring
+        working-directory: infra/environments/dev/monitoring
+        env: &monitoring_env
+          HC_ALERT_EMAIL: ${{ secrets.HC_ALERT_EMAIL }}
+        run: terragrunt run -- validate -no-color
+
+      - &plan_monitoring
+        name: Plan dev monitoring
+        working-directory: infra/environments/dev/monitoring
+        env: *monitoring_env
+        run: |
+          if [[ -z "$HC_ALERT_EMAIL" ]]; then
+            echo '::error::Set the HC_ALERT_EMAIL repository secret to the existing dev SNS email.'
+            exit 1
+          fi
+          umask 077
+          terragrunt run --tf-forward-stdout --log-level error -- plan \
+            -input=false -no-color -lock-timeout=60s \
+            -out="$RUNNER_TEMP/monitoring.tfplan" > "$RUNNER_TEMP/monitoring-plan.log"
+          terragrunt run --tf-forward-stdout --log-level error -- show \
+            -json "$RUNNER_TEMP/monitoring.tfplan" > "$RUNNER_TEMP/monitoring-plan.json"
+
+      - name: Post plan summary on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo '### Terragrunt plan for dev monitoring'
+            echo
+            echo '~~~text'
+            jq -r '
+              [ .resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"]) ] as $changes
+              | ($changes[] | "\(.change.actions | join("+")) \(.address)"),
+                "Plan: \([$changes[] | select(.change.actions | index("create"))] | length) to add, \([$changes[] | select(.change.actions | index("update"))] | length) to change, \([$changes[] | select(.change.actions | index("delete"))] | length) to destroy."
+            ' "$RUNNER_TEMP/monitoring-plan.json"
+            echo '~~~'
+          } > "$RUNNER_TEMP/monitoring-comment.md"
+          cat "$RUNNER_TEMP/monitoring-comment.md" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body-file "$RUNNER_TEMP/monitoring-comment.md"
+
+  apply-dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: healthchecks-dev
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *checkout
+      - *setup
+
+      - name: Assume dev apply role
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-1
+          role-to-assume: arn:aws:iam::022784798189:role/pavlo-hc-github-infra-apply-dev
+          allowed-account-ids: '022784798189'
+          role-session-name: infra-apply-dev-${{ github.run_id }}
+
+      - *plan_monitoring
+
+      - name: Apply the verified dashboard plan
+        working-directory: infra/environments/dev/monitoring
+        env: *monitoring_env
+        run: |
+          plan="$RUNNER_TEMP/monitoring-plan.json"
+          if ! jq -e '
+            all(.resource_changes[]? | select(.mode == "managed");
+              .change.actions == ["no-op"] or
+              (.address == "aws_cloudwatch_dashboard.healthchecks" and .change.actions == ["update"]))
+          ' "$plan" > /dev/null; then
+            echo '::error::The plan has changes outside the existing dev CloudWatch dashboard.'
+            jq -r '.resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"]) |
+              "\(.address): \(.change.actions | join("+"))"' "$plan"
+            exit 1
+          fi
+          if ! jq -e 'any(.resource_changes[]?; .change.actions == ["update"])' "$plan" > /dev/null; then
+            echo 'The dev dashboard is already up to date.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          terragrunt run --tf-forward-stdout -- apply -input=false -no-color \
+            -lock-timeout=60s "$RUNNER_TEMP/monitoring.tfplan"
+          echo 'Dev dashboard updated.' >> "$GITHUB_STEP_SUMMARY"
