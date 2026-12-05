@@ -54,7 +54,7 @@ def initialize_database():
     return {"database": DATABASE, "created": created, "tls": tls[0]}
 
 
-def migrate_database():
+def configure_django():
     # Executed in a fresh Python process on each invocation so Django always
     # uses the current credentials, including after an RDS password rotation.
     credentials = database_credentials()
@@ -73,6 +73,11 @@ def migrate_database():
     import django
 
     django.setup()
+
+
+def migrate_database():
+    configure_django()
+
     from django.core.management import call_command
     from django.db import connection
 
@@ -168,7 +173,41 @@ def provision_web_user():
     return {"user": user, "database": database, "tls": tls, "verified": True}
 
 
+def create_demo_user():
+    event = json.load(sys.stdin)
+    configure_django()
+
+    from django.core.management import call_command
+
+    call_command(
+        "createsuperuser",
+        f"--email={event['email']}",
+        f"--password={event['password']}",
+        verbosity=0,
+    )
+
+
 def dispatch(event):
+    if isinstance(event, dict) and event.get("action") == "create-demo-user":
+        email = event.get("email")
+        password = event.get("password")
+        if (
+            set(event) != {"action", "email", "password"}
+            or not isinstance(email, str)
+            or not 3 <= len(email) <= 254
+            or not isinstance(password, str)
+            or not 16 <= len(password) <= 128
+        ):
+            return "400 Bad Request", {"error": "Invalid account data"}
+        subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "create-demo-user"],
+            input=json.dumps({"email": email, "password": password}),
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=100,
+        )
+        return "200 OK", {"created": True}
     if event == {"action": "provision-web-user"}:
         return "200 OK", provision_web_user()
     if event == {"action": "init-db"}:
@@ -214,4 +253,7 @@ def application(environ, start_response):
 
 
 if __name__ == "__main__":
-    migrate_database()
+    if sys.argv[1:] == ["create-demo-user"]:
+        create_demo_user()
+    else:
+        migrate_database()
