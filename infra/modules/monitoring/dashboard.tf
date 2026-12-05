@@ -80,7 +80,7 @@ locals {
 resource "aws_cloudwatch_dashboard" "healthchecks" {
   dashboard_name = local.name
   dashboard_body = jsonencode({
-    start = "-PT3H"
+    start = "-PT6H"
     widgets = [
       for index, chart in local.charts : {
         type   = "metric"
