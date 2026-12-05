@@ -102,6 +102,11 @@ resource "aws_lambda_function" "web" {
   publish       = true
   tags          = local.tags
 
+  # The release workflow updates code after this function has been created.
+  lifecycle {
+    ignore_changes = [image_uri]
+  }
+
   image_config {
     working_directory = "/opt/healthchecks"
     entry_point       = ["/usr/local/bin/python", "-m", "gunicorn"]
@@ -142,4 +147,9 @@ resource "aws_lambda_alias" "live" {
   name             = "live"
   function_name    = aws_lambda_function.web.function_name
   function_version = aws_lambda_function.web.version
+
+  # The release workflow promotes and rolls back the active version.
+  lifecycle {
+    ignore_changes = [function_version]
+  }
 }

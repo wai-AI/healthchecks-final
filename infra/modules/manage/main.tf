@@ -100,6 +100,11 @@ resource "aws_lambda_function" "manage" {
   timeout       = 120
   tags          = local.tags
 
+  # The release workflow updates code after this function has been created.
+  lifecycle {
+    ignore_changes = [image_uri]
+  }
+
   image_config {
     working_directory = "/opt/healthchecks"
     entry_point       = ["/usr/local/bin/python", "-m", "gunicorn"]
