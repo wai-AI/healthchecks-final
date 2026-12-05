@@ -10,9 +10,14 @@ RUN apt-get -o Acquire::Retries=0 update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps oauthlib==4.0.1 \
+    && python -m pip install --no-cache-dir --only-binary=:all: boto3==1.44.19 \
     && python -m pip check \
+    && python -c "import boto3, psycopg" \
     && python -m pip uninstall -y pip \
     && rm -rf /usr/local/lib/python3.14/ensurepip/_bundled
+
+COPY --chmod=0644 deploy/lambda/manage_wsgi.py /opt/healthchecks/manage_wsgi.py
+COPY --chmod=0644 deploy/lambda/rds-us-east-1.crt /opt/healthchecks/rds-us-east-1.crt
 
 USER hc
 
