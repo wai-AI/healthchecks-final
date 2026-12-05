@@ -2,12 +2,15 @@
 
 import json
 import os
+import secrets
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import boto3
 import psycopg
+from psycopg import sql
 
 DATABASE = "healthchecks"
 RDS_CA = "/opt/healthchecks/rds-us-east-1.crt"
@@ -95,7 +98,79 @@ def migrate_database():
     call_command("migrate", interactive=False, check_unapplied=True, verbosity=0)
 
 
+def provision_web_user():
+    web_role = "hc_web"
+    client = boto3.client("secretsmanager")
+    arn = os.environ["WEB_DATABASE_SECRET_ARN"]
+    options = dict(host=os.environ["DB_HOST"], dbname=DATABASE, port=5432,
+                   sslmode="verify-full", sslrootcert=RDS_CA, connect_timeout=10)
+    master = database_credentials()
+    with psycopg.connect(**options, user=master["username"], password=master["password"]) as db:
+        locked = db.execute(
+            "SELECT pg_try_advisory_xact_lock(hashtext(current_database()), "
+            "hashtext('healthchecks:migrate'))"
+        ).fetchone()[0]
+        if not locked:
+            raise RuntimeError("Database setup already in progress")
+        exists = db.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname = %s", (web_role,)
+        ).fetchone()
+        try:
+            version = client.get_secret_value(SecretId=arn, VersionStage="AWSCURRENT")
+            web = json.loads(version["SecretString"])
+        except client.exceptions.ResourceNotFoundException:
+            if exists:
+                raise RuntimeError("Existing role has no corresponding secret")
+            web = {"username": web_role, "password": secrets.token_urlsafe(36),
+                   "django_secret_key": secrets.token_urlsafe(64)}
+            client.put_secret_value(
+                SecretId=arn,
+                ClientRequestToken=str(uuid.uuid5(uuid.NAMESPACE_URL, arn + "/bootstrap")),
+                SecretString=json.dumps(web),
+            )
+        if web["username"] != web_role or not web["password"]:
+            raise ValueError("Unexpected web database secret format")
+        if "django_secret_key" not in web:
+            web["django_secret_key"] = secrets.token_urlsafe(64)
+            client.put_secret_value(SecretId=arn, SecretString=json.dumps(web))
+        if not exists:
+            verifier = db.pgconn.encrypt_password(
+                web["password"].encode(), web_role.encode(), b"scram-sha-256"
+            ).decode("ascii")
+            db.execute(sql.SQL("CREATE ROLE hc_web LOGIN PASSWORD {}").format(sql.Literal(verifier)))
+        else:
+            # Confirm ownership of the existing credentials before granting access.
+            with psycopg.connect(**options, user=web_role, password=web["password"]):
+                pass
+
+        db.execute("GRANT CONNECT ON DATABASE healthchecks TO hc_web")
+        db.execute("GRANT USAGE ON SCHEMA public TO hc_web")
+        db.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO hc_web")
+        db.execute("REVOKE INSERT, UPDATE, DELETE ON public.django_migrations FROM hc_web")
+        db.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO hc_web")
+        db.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public "
+                   "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hc_web")
+        db.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public "
+                   "GRANT USAGE, SELECT ON SEQUENCES TO hc_web")
+
+    with psycopg.connect(**options, user=web_role, password=web["password"]) as db:
+        user, database, tls = db.execute(
+            "SELECT current_user, current_database(), version FROM pg_stat_ssl "
+            "WHERE pid = pg_backend_pid() AND ssl"
+        ).fetchone()
+        db.execute("SELECT 1 FROM public.api_check LIMIT 1")
+        can_insert, can_create = db.execute(
+            "SELECT has_table_privilege(current_user, 'public.api_check', 'INSERT'), "
+            "has_schema_privilege(current_user, 'public', 'CREATE')"
+        ).fetchone()
+        if not can_insert or can_create:
+            raise RuntimeError("Unexpected web database permissions")
+    return {"user": user, "database": database, "tls": tls, "verified": True}
+
+
 def dispatch(event):
+    if event == {"action": "provision-web-user"}:
+        return "200 OK", provision_web_user()
     if event == {"action": "init-db"}:
         return "200 OK", initialize_database()
     if event == {"action": "migrate"}:

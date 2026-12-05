@@ -36,3 +36,5 @@ ENV SITE_NAME="Pavlo Healthchecks ${SITE_VERSION}" \
 WORKDIR /opt/healthchecks
 
 CMD ["gunicorn", "--no-control-socket", "--worker-tmp-dir", "/tmp", "hc.wsgi:application"]
+
+COPY --chmod=0644 deploy/lambda/web_wsgi.py /opt/healthchecks/web_wsgi.py
