@@ -47,11 +47,11 @@ module "vpc" {
 
   name = local.name
   cidr = var.vpc_cidr
-  azs  = local.azs
+  azs  = local.db_azs
 
   public_subnets   = [for i, az in local.azs : cidrsubnet(var.vpc_cidr, 8, i)]
   private_subnets  = [for i, az in local.azs : cidrsubnet(var.vpc_cidr, 8, 10 + i)]
-  database_subnets = [for i, az in local.azs : cidrsubnet(var.vpc_cidr, 8, 20 + i)]
+  database_subnets = [for i, az in local.db_azs : cidrsubnet(var.vpc_cidr, 8, 20 + i)]
 
   enable_dns_support      = true
   enable_dns_hostnames    = true
@@ -92,4 +92,14 @@ output "db_subnet_group_name" {
 output "availability_zones" {
   description = "The two availability zones selected for this environment."
   value       = local.azs
+}
+
+variable "extra_db_azs" {
+  description = "Additional availability zones for isolated database subnets."
+  type        = list(string)
+  default     = []
+}
+
+locals {
+  db_azs = distinct(concat(local.azs, var.extra_db_azs))
 }
