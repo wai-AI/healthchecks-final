@@ -7,8 +7,8 @@ terraform {
 }
 
 inputs = {
-  environment = "dev"
-  vpc_cidr    = "10.42.0.0/16"
-  enable_nat  = false
+  environment  = "dev"
+  vpc_cidr     = "10.42.0.0/16"
+  enable_nat   = false
   extra_db_azs = ["us-east-1d"]
 }

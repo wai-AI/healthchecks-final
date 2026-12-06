@@ -1,15 +1,24 @@
-name: Dev infrastructure
-
+name: Infrastructure
 on:
   pull_request:
     branches: [main]
-    paths: &monitoring_paths
+    paths: &infra_paths
       - '.github/workflows/infra.yml'
-      - 'infra/modules/monitoring/**'
-      - 'infra/environments/dev/monitoring/**'
+      - 'infra/scripts/ci.sh'
+      - 'infra/root.hcl'
+      - 'infra/modules/**'
+      - 'infra/environments/**'
   push:
     branches: [main]
-    paths: *monitoring_paths
+    paths: *infra_paths
+  workflow_dispatch:
+    inputs:
+      prod_unit:
+        description: Production component to apply
+        type: choice
+        required: true
+        default: monitoring
+        options: [network, database, manage, web, worker, ingress, monitoring]
 
 permissions:
   contents: read
@@ -25,10 +34,34 @@ defaults:
     shell: bash
 
 jobs:
-  plan-dev:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      dev: ${{ steps.units.outputs.dev }}
+      prod: ${{ steps.units.outputs.prod }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select changed components
+        id: units
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PROD_UNIT: ${{ inputs.prod_unit }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            printf 'dev=\nprod=%s\n' "$PROD_UNIT" >> "$GITHUB_OUTPUT"
+          else
+            bash infra/scripts/ci.sh changes "$BASE_SHA" HEAD
+          fi
+
+  plan:
+    needs: changes
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     environment: dev-plan
     permissions:
       contents: read
@@ -58,11 +91,6 @@ jobs:
           install -m 0755 terragrunt "$bin/terragrunt"
           echo "$bin" >> "$GITHUB_PATH"
 
-      - name: Check formatting
-        run: |
-          terraform fmt -check -diff infra/modules/monitoring
-          terragrunt hcl fmt --check --file=infra/environments/dev/monitoring/terragrunt.hcl
-
       - name: Run TFLint
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/tflint.zip" \
@@ -73,17 +101,8 @@ jobs:
               sha256sum --check --strict
           )
           unzip -q "$RUNNER_TEMP/tflint.zip" tflint -d "$RUNNER_TEMP/infra-bin"
-          tflint --chdir=infra/modules/monitoring \
-            --disable-rule=terraform_required_version \
-            --disable-rule=terraform_required_providers
 
-      - name: Scan monitoring configuration with Trivy
-        run: |
-          docker run --rm -v "$GITHUB_WORKSPACE/infra/modules/monitoring:/scan:ro" \
-            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            config --exit-code 0 /scan
-
-      - name: Assume dev plan role
+      - name: Assume infrastructure plan role
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: us-east-1
@@ -91,52 +110,31 @@ jobs:
           allowed-account-ids: '022784798189'
           role-session-name: infra-plan-dev-${{ github.run_id }}
 
-      - name: Validate monitoring
-        working-directory: infra/environments/dev/monitoring
-        env: &monitoring_env
+      - name: Validate and plan changed components
+        env:
+          DEV_UNITS: ${{ needs.changes.outputs.dev }}
+          PROD_UNITS: ${{ needs.changes.outputs.prod }}
           HC_ALERT_EMAIL: ${{ secrets.HC_ALERT_EMAIL }}
-        run: terragrunt run -- validate -no-color
-
-      - &plan_monitoring
-        name: Plan dev monitoring
-        working-directory: infra/environments/dev/monitoring
-        env: *monitoring_env
         run: |
-          if [[ -z "$HC_ALERT_EMAIL" ]]; then
-            echo '::error::Set the HC_ALERT_EMAIL repository secret to the existing dev SNS email.'
-            exit 1
-          fi
-          umask 077
-          terragrunt run --tf-forward-stdout --log-level error -- plan \
-            -input=false -no-color -lock-timeout=60s \
-            -out="$RUNNER_TEMP/monitoring.tfplan" > "$RUNNER_TEMP/monitoring-plan.log"
-          terragrunt run --tf-forward-stdout --log-level error -- show \
-            -json "$RUNNER_TEMP/monitoring.tfplan" > "$RUNNER_TEMP/monitoring-plan.json"
+          export INFRA_SUMMARY="$RUNNER_TEMP/infra-plan.md"
+          trap 'cat "$INFRA_SUMMARY" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          echo '## Terragrunt plan' > "$INFRA_SUMMARY"
+          read -ra dev <<< "$DEV_UNITS"
+          read -ra prod <<< "$PROD_UNITS"
+          bash infra/scripts/ci.sh plan dev "${dev[@]}"
+          bash infra/scripts/ci.sh plan prod "${prod[@]}"
 
       - name: Post plan summary on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          {
-            echo '### Terragrunt plan for dev monitoring'
-            echo
-            echo '~~~text'
-            jq -r '
-              [ .resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"]) ] as $changes
-              | ($changes[] | "\(.change.actions | join("+")) \(.address)"),
-                "Plan: \([$changes[] | select(.change.actions | index("create"))] | length) to add, \([$changes[] | select(.change.actions | index("update"))] | length) to change, \([$changes[] | select(.change.actions | index("delete"))] | length) to destroy."
-            ' "$RUNNER_TEMP/monitoring-plan.json"
-            echo '~~~'
-          } > "$RUNNER_TEMP/monitoring-comment.md"
-          cat "$RUNNER_TEMP/monitoring-comment.md" >> "$GITHUB_STEP_SUMMARY"
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body-file "$RUNNER_TEMP/monitoring-comment.md"
+        run: gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/infra-plan.md"
 
   apply-dev:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.dev != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     concurrency:
       group: healthchecks-dev
       cancel-in-progress: false
@@ -155,27 +153,48 @@ jobs:
           allowed-account-ids: '022784798189'
           role-session-name: infra-apply-dev-${{ github.run_id }}
 
-      - *plan_monitoring
-
-      - name: Apply the verified dashboard plan
-        working-directory: infra/environments/dev/monitoring
-        env: *monitoring_env
+      - name: Apply changed dev components
+        env:
+          DEV_UNITS: ${{ needs.changes.outputs.dev }}
+          HC_ALERT_EMAIL: ${{ secrets.HC_ALERT_EMAIL }}
         run: |
-          plan="$RUNNER_TEMP/monitoring-plan.json"
-          if ! jq -e '
-            all(.resource_changes[]? | select(.mode == "managed");
-              .change.actions == ["no-op"] or
-              (.address == "aws_cloudwatch_dashboard.healthchecks" and .change.actions == ["update"]))
-          ' "$plan" > /dev/null; then
-            echo '::error::The plan has changes outside the existing dev CloudWatch dashboard.'
-            jq -r '.resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"]) |
-              "\(.address): \(.change.actions | join("+"))"' "$plan"
-            exit 1
-          fi
-          if ! jq -e 'any(.resource_changes[]?; .change.actions == ["update"])' "$plan" > /dev/null; then
-            echo 'The dev dashboard is already up to date.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          terragrunt run --tf-forward-stdout -- apply -input=false -no-color \
-            -lock-timeout=60s "$RUNNER_TEMP/monitoring.tfplan"
-          echo 'Dev dashboard updated.' >> "$GITHUB_STEP_SUMMARY"
+          export INFRA_SUMMARY="$GITHUB_STEP_SUMMARY"
+          read -ra units <<< "$DEV_UNITS"
+          bash infra/scripts/ci.sh apply dev "${units[@]}"
+
+  apply-prod:
+    needs: [changes, apply-dev]
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.changes.result == 'success' && needs.changes.outputs.prod != '' &&
+      (needs.apply-dev.result == 'success' || needs.apply-dev.result == 'skipped')
+    environment: prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: healthchecks-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *checkout
+      - *setup
+
+      - name: Assume prod apply role
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-1
+          role-to-assume: arn:aws:iam::022784798189:role/pavlo-hc-github-infra-apply-prod
+          allowed-account-ids: '022784798189'
+          role-session-name: infra-apply-prod-${{ github.run_id }}
+
+      - name: Apply changed prod components
+        env:
+          PROD_UNITS: ${{ needs.changes.outputs.prod }}
+          HC_ALERT_EMAIL: ${{ secrets.HC_ALERT_EMAIL }}
+        run: |
+          export INFRA_SUMMARY="$GITHUB_STEP_SUMMARY"
+          read -ra units <<< "$PROD_UNITS"
+          bash infra/scripts/ci.sh apply prod "${units[@]}"

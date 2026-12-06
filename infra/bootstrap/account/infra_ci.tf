@@ -7,16 +7,26 @@ locals {
   infra_ci_account      = data.aws_caller_identity.infra_ci.account_id
   infra_ci_region       = data.aws_region.infra_ci.region
   infra_ci_state_bucket = "arn:aws:s3:::pavlo-hc-tfstate-${local.infra_ci_account}-us-east-1"
-  infra_ci_dev_state    = "${local.infra_ci_state_bucket}/environments/dev/*/terraform.tfstate"
-  infra_ci_monitoring   = "${local.infra_ci_state_bucket}/environments/dev/monitoring/terraform.tfstate"
-  infra_ci_logs_bucket  = "arn:aws:s3:::pavlo-hc-dev-cloudfront-logs-${local.infra_ci_account}"
+  infra_ci_scopes = {
+    plan  = ["dev", "prod"]
+    apply = ["dev"]
+    prod  = ["prod"]
+  }
+  infra_ci_api_ids = {
+    dev  = "ei9xecxzkg"
+    prod = "gn925cqx0d"
+  }
+  infra_ci_distribution_ids = {
+    dev  = "E1TU2ALNYQKOOM"
+    prod = "EJHY9KMKWE0HM"
+  }
 
   infra_ci_subjects = {
     plan  = "environment:dev-plan"
     apply = "ref:refs/heads/main"
   }
 
-  infra_ci_read_permissions = [
+  infra_ci_read_permissions = { for key, environments in local.infra_ci_scopes : key => [
     {
       Sid      = "ListStateBucket"
       Effect   = "Allow"
@@ -24,36 +34,38 @@ locals {
       Resource = local.infra_ci_state_bucket
     },
     {
-      Sid      = "ReadDevState"
+      Sid      = "ReadEnvironmentState"
       Effect   = "Allow"
       Action   = "s3:GetObject"
-      Resource = local.infra_ci_dev_state
+      Resource = [for env in environments : "${local.infra_ci_state_bucket}/environments/${env}/*/terraform.tfstate"]
     },
     {
-      Sid      = "LockDevState"
+      Sid      = "LockEnvironmentState"
       Effect   = "Allow"
       Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-      Resource = "${local.infra_ci_dev_state}.tflock"
+      Resource = [for env in environments : "${local.infra_ci_state_bucket}/environments/${env}/*/terraform.tfstate.tflock"]
     },
     {
-      Sid    = "ReadDevLogBucketConfiguration"
+      Sid    = "ReadLogBucketConfiguration"
       Effect = "Allow"
       Action = [
         "s3:ListBucket",
         "s3:GetBucket*",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetReplicationConfiguration",
         "s3:GetEncryptionConfiguration",
         "s3:GetLifecycleConfiguration",
       ]
-      Resource = local.infra_ci_logs_bucket
+      Resource = [for env in environments : "arn:aws:s3:::pavlo-hc-${env}-cloudfront-logs-${local.infra_ci_account}"]
     },
     {
-      Sid      = "ReadDevLambdaConfiguration"
+      Sid      = "ReadLambdaConfiguration"
       Effect   = "Allow"
       Action   = ["lambda:Get*", "lambda:ListTags", "lambda:ListVersionsByFunction"]
-      Resource = "arn:aws:lambda:${local.infra_ci_region}:${local.infra_ci_account}:function:pavlo-hc-dev-*"
+      Resource = [for env in environments : "arn:aws:lambda:${local.infra_ci_region}:${local.infra_ci_account}:function:pavlo-hc-${env}-*"]
     },
     {
-      Sid    = "ReadDevIamConfiguration"
+      Sid    = "ReadIamConfiguration"
       Effect = "Allow"
       Action = [
         "iam:GetRole",
@@ -66,16 +78,16 @@ locals {
         "iam:ListUserPolicies",
         "iam:ListUserTags",
       ]
-      Resource = [
-        "arn:aws:iam::${local.infra_ci_account}:role/pavlo-hc-dev-*",
-        "arn:aws:iam::${local.infra_ci_account}:user/pavlo-hc-dev-*",
-      ]
+      Resource = flatten([for env in environments : [
+        "arn:aws:iam::${local.infra_ci_account}:role/pavlo-hc-${env}-*",
+        "arn:aws:iam::${local.infra_ci_account}:user/pavlo-hc-${env}-*",
+      ]])
     },
     {
-      Sid      = "ReadDevSecretMetadata"
+      Sid      = "ReadSecretMetadata"
       Effect   = "Allow"
       Action   = ["secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy"]
-      Resource = "arn:aws:secretsmanager:${local.infra_ci_region}:${local.infra_ci_account}:secret:pavlo-hc-dev/*"
+      Resource = [for env in environments : "arn:aws:secretsmanager:${local.infra_ci_region}:${local.infra_ci_account}:secret:pavlo-hc-${env}/*"]
     },
     {
       Sid    = "ReadInfrastructureConfiguration"
@@ -110,7 +122,7 @@ locals {
       ]
       Resource = "*"
     },
-  ]
+  ] }
 }
 
 resource "aws_iam_role" "github_infra_dev" {
@@ -134,36 +146,50 @@ resource "aws_iam_role" "github_infra_dev" {
   })
 }
 
-resource "aws_iam_role_policy" "github_infra_dev_read" {
-  for_each = aws_iam_role.github_infra_dev
+resource "aws_iam_role" "github_infra_prod_apply" {
+  name = "pavlo-hc-github-infra-apply-prod"
 
-  name = "plan-dev-infrastructure"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Principal = { Federated = data.aws_iam_openid_connect_provider.github.arn }
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "${local.infra_ci_repository}:environment:prod"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "github_infra_dev_read" {
+  for_each = merge(aws_iam_role.github_infra_dev, { prod = aws_iam_role.github_infra_prod_apply })
+
+  name = each.key == "prod" ? "plan-prod-infrastructure" : "plan-dev-infrastructure"
   role = each.value.name
   policy = jsonencode({
     Version   = "2012-10-17"
-    Statement = local.infra_ci_read_permissions
+    Statement = local.infra_ci_read_permissions[each.key]
   })
 }
 
 resource "aws_iam_role_policy" "github_infra_dev_apply" {
   name = "apply-dev-dashboard"
   role = aws_iam_role.github_infra_dev["apply"].name
-
   policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid      = "UpdateDevDashboard"
-        Effect   = "Allow"
-        Action   = "cloudwatch:PutDashboard"
-        Resource = "arn:aws:cloudwatch::${local.infra_ci_account}:dashboard/pavlo-hc-dev"
-      },
-      {
-        Sid      = "WriteDevMonitoringState"
-        Effect   = "Allow"
-        Action   = "s3:PutObject"
-        Resource = local.infra_ci_monitoring
-      },
-    ]
+    Version   = "2012-10-17"
+    Statement = local.infra_ci_write_permissions["dev"]
+  })
+}
+
+resource "aws_iam_role_policy" "github_infra_prod_apply" {
+  name = "apply-prod-infrastructure"
+  role = aws_iam_role.github_infra_prod_apply.name
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = local.infra_ci_write_permissions["prod"]
   })
 }

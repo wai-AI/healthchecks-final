@@ -111,7 +111,7 @@ resource "aws_rds_cluster" "postgresql" {
   db_cluster_parameter_group_name     = aws_rds_cluster_parameter_group.postgresql.name
   vpc_security_group_ids              = [aws_security_group.database["db"].id]
   enabled_cloudwatch_logs_exports     = ["postgresql"]
-  backup_retention_period = 1
+  backup_retention_period             = 1
   delete_automated_backups            = !local.is_prod
   skip_final_snapshot                 = true
   tags                                = local.tags
