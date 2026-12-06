@@ -157,4 +157,41 @@ jobs:
           IMAGE_URI: ${{ needs.publish.outputs.image_uri }}
           DEV_SMOKE_API_KEY: ${{ secrets.DEV_SMOKE_API_KEY }}
           DEV_SMOKE_PING_URL: ${{ secrets.DEV_SMOKE_PING_URL }}
-        run: bash deploy/ci/deploy-dev.sh
+        run: bash deploy/ci/deploy.sh dev
+
+  deploy-prod:
+    needs: [publish, deploy-dev]
+    environment: prod
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    concurrency:
+      group: healthchecks-prod
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: us-east-1
+      AWS_PAGER: ""
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Authenticate for prod deployment using OIDC
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::022784798189:role/pavlo-hc-github-deploy-prod
+          allowed-account-ids: "022784798189"
+          role-session-name: healthchecks-prod-${{ github.run_id }}
+
+      - name: Deploy to prod and smoke-test
+        env:
+          IMAGE_URI: ${{ needs.publish.outputs.image_uri }}
+        run: bash deploy/ci/deploy.sh prod

@@ -2,20 +2,23 @@
 set -Eeuo pipefail
 
 : "${IMAGE_URI:?Missing digest from the publish job}"
-: "${DEV_SMOKE_PING_URL:?Set the DEV_SMOKE_PING_URL GitHub Actions secret}"
-: "${DEV_SMOKE_API_KEY:?Set the DEV_SMOKE_API_KEY GitHub Actions secret}"
+environment="${1:?Expected dev or prod}"
+case "$environment" in
+  dev)
+    : "${DEV_SMOKE_PING_URL:?Missing dev smoke ping URL}"
+    : "${DEV_SMOKE_API_KEY:?Missing dev smoke API key}"
+    ;;
+  prod) ;;
+  *) echo "Unknown deployment environment" >&2; exit 2 ;;
+esac
 
 readonly repo='022784798189.dkr.ecr.us-east-1.amazonaws.com/pavlo-healthchecks'
-readonly site='https://dev.pavlo-hc.dynv6.net'
-readonly manage='pavlo-hc-dev-manage'
-readonly web='pavlo-hc-dev-web'
-readonly worker='pavlo-hc-dev-worker'
+readonly site="https://$environment.pavlo-hc.dynv6.net"
+readonly manage="pavlo-hc-$environment-manage"
+readonly web="pavlo-hc-$environment-web"
+readonly worker="pavlo-hc-$environment-worker"
 readonly digest="${IMAGE_URI#"$repo@sha256:"}"
 [[ "$IMAGE_URI" == "$repo@sha256:$digest" && "$digest" =~ ^[a-f0-9]{64}$ ]]
-readonly ping_url="${DEV_SMOKE_PING_URL%/}"
-readonly check_id="${ping_url##*/}"
-[[ "$ping_url" == "$site/ping/$check_id" ]]
-[[ "$check_id" =~ ^[0-9a-f-]{36}$ ]]
 
 update_image() {
   local function_name="$1" target="$2" current status
@@ -43,7 +46,13 @@ check_ping_count() {
 }
 
 # Confirm the dedicated check and API key before changing the running services.
-before="$(check_ping_count)"
+if [[ "$environment" == dev ]]; then
+  readonly ping_url="${DEV_SMOKE_PING_URL%/}"
+  readonly check_id="${ping_url##*/}"
+  [[ "$ping_url" == "$site/ping/$check_id" ]]
+  [[ "$check_id" =~ ^[0-9a-f-]{36}$ ]]
+  before="$(check_ping_count)"
+fi
 response_file="$(mktemp "${RUNNER_TEMP:-/tmp}/healthchecks-migrate.XXXXXX")"
 previous_version=''
 switched_revision=''
@@ -114,17 +123,18 @@ curl --silent --show-error --fail --max-time 30 --location --max-redirs 3 "$site
 curl --silent --show-error --fail --max-time 30 "$site/accounts/login/" >/dev/null
 health="$(curl --silent --show-error --fail --max-time 30 "$site/health")"
 [[ "$health" == "OK" ]]
-ping="$(curl --silent --show-error --fail --max-time 30 \
-  --data "CI smoke test: ${GITHUB_RUN_ID:-manual}" "$ping_url")"
-[[ "$ping" == "OK" ]]
-after="$(check_ping_count)"
-if (( after <= before )); then
-  echo "::error::Healthchecks did not record the deployment smoke ping."
-  exit 1
+if [[ "$environment" == dev ]]; then
+  ping="$(curl --silent --show-error --fail --max-time 30 \
+    --data "CI smoke test: ${GITHUB_RUN_ID:-manual}" "$ping_url")"
+  [[ "$ping" == "OK" ]]
+  after="$(check_ping_count)"
+  if (( after <= before )); then
+    echo "::error::Healthchecks did not record the deployment smoke ping."
+    exit 1
+  fi
 fi
-printf 'Dev deployed web version %s (previous %s). Ping recorded.\n' \
-  "$deployed_version" "$previous_version"
+printf '%s deployed web version %s (previous %s). Health OK.\n' "$environment" "$deployed_version" "$previous_version"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-  printf '\nDev web version: `%s` (previous: `%s`)\n\nSmoke ping recorded.\n' \
-    "$deployed_version" "$previous_version" >>"$GITHUB_STEP_SUMMARY"
+  printf '%s web version: `%s` (previous: `%s`)\n\nDeployed image: `%s`\n' \
+    "$environment" "$deployed_version" "$previous_version" "$IMAGE_URI" >>"$GITHUB_STEP_SUMMARY"
 fi
