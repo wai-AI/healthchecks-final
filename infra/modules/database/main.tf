@@ -111,7 +111,7 @@ resource "aws_rds_cluster" "postgresql" {
   db_cluster_parameter_group_name     = aws_rds_cluster_parameter_group.postgresql.name
   vpc_security_group_ids              = [aws_security_group.database["db"].id]
   enabled_cloudwatch_logs_exports     = ["postgresql"]
-  backup_retention_period             = local.is_prod ? 7 : 1
+  backup_retention_period = 1
   delete_automated_backups            = !local.is_prod
   skip_final_snapshot                 = true
   tags                                = local.tags
@@ -260,8 +260,8 @@ output "database" {
     name              = "healthchecks"
     writer_endpoint   = aws_rds_cluster.postgresql.endpoint
     proxy_endpoint    = one(aws_db_proxy.postgresql[*].endpoint)
-    master_secret_arn = aws_rds_cluster.postgresql.master_user_secret[0].secret_arn
-    lambda_sg_id      = aws_security_group.database["lambda"].id
-    worker_sg_id      = aws_security_group.database["worker"].id
+    master_secret_arn = try(aws_rds_cluster.postgresql.master_user_secret[0].secret_arn, null)
+    lambda_sg_id      = try(aws_security_group.database["lambda"].id, null)
+    worker_sg_id      = try(aws_security_group.database["worker"].id, null)
   }
 }

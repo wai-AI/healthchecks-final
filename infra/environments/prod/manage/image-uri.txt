@@ -1,0 +1,1 @@
+022784798189.dkr.ecr.us-east-1.amazonaws.com/pavlo-healthchecks@sha256:3b91700fb402f9313ad346dbec6fc1b25d9a61244a53eab04f3e59072ca2990b

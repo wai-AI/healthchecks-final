@@ -21,7 +21,7 @@ dependency "network" {
 
 inputs = {
   environment    = basename(dirname(get_terragrunt_dir()))
-  engine_version = "16.15"
+  engine_version = "17.9"
   network        = dependency.network.outputs
   enable_rds_proxy = false
 }
