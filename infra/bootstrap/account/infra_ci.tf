@@ -26,7 +26,7 @@ locals {
     apply = "ref:refs/heads/main"
   }
 
-  infra_ci_read_permissions = { for key, environments in local.infra_ci_scopes : key => [
+  infra_ci_read_permissions = { for key, environments in local.infra_ci_scopes : key => concat([
     {
       Sid      = "ListStateBucket"
       Effect   = "Allow"
@@ -122,7 +122,20 @@ locals {
       ]
       Resource = "*"
     },
-  ] }
+    ], contains(environments, "prod") ? [
+    {
+      Sid      = "ReadProdFlowLogRole"
+      Effect   = "Allow"
+      Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListRoleTags"]
+      Resource = "arn:aws:iam::${local.infra_ci_account}:role/vpc-flow-log-role-3563489c316d19c6546ac086b1"
+    },
+    {
+      Sid      = "ReadProdFlowLogPolicy"
+      Effect   = "Allow"
+      Action   = ["iam:GetPolicy", "iam:GetPolicyVersion", "iam:ListPolicyTags"]
+      Resource = "arn:aws:iam::${local.infra_ci_account}:policy/vpc-flow-log-to-cloudwatch-e4364d049cecca06adbc99e14e"
+    },
+  ] : []) }
 }
 
 resource "aws_iam_role" "github_infra_dev" {
