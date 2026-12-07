@@ -1,0 +1,80 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="735" viewBox="0 0 1180 735" role="img" aria-label="Архітектура Healthchecks на AWS">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#566b83" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="735" fill="#ffffff" />
+  <text x="24" y="38" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" fill="#182c42" text-anchor="start">Healthchecks на AWS Lambda</text>
+  <text x="24" y="63" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="400" fill="#33465a" text-anchor="start">us-east-1 • однакова топологія для dev і prod</text>
+  <rect x="636" y="80" width="521" height="385" rx="16" fill="#eef7f3" stroke="#bad8cb" />
+  <text x="653" y="109" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#33465a" text-anchor="start">ПРИВАТНА VPC • DEV АБО PROD</text>
+  <rect x="23" y="493" width="1134" height="212" rx="16" fill="#f2f5fa" stroke="#d1dce9" />
+  <text x="40" y="522" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#33465a" text-anchor="start">РЕЛІЗ І СПОСТЕРЕЖУВАНІСТЬ</text>
+  <polyline points="183,175 222,175" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="365,175 410,175" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="587,175 659,175" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="499,207 499,248" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="587,390 613,390 613,280 659,280" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="587,409 659,409" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="864,171 939,171" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="901" y="160" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#50637a" text-anchor="middle">TLS</text>
+  <polyline points="864,267 897,267 897,187 939,187" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="864,390 883,390 883,198 939,198" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="836,207 836,226 922,226 922,293 939,293" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="864,302 910,302 910,309 939,309" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="864,416 921,416 921,326 939,326" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="217,583 244,583" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <polyline points="601,583 634,583" fill="none" stroke="#566b83" stroke-width="1.6" marker-end="url(#arrow)" />
+  <rect x="40" y="143" width="143" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="111.5" y="169" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Клієнти</text>
+  <text x="111.5" y="189" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Браузер, API, пінги</text>
+  <rect x="222" y="143" width="143" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="293.5" y="169" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">CloudFront</text>
+  <text x="293.5" y="189" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">HTTPS / ACM</text>
+  <rect x="410" y="143" width="177" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="498.5" y="169" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">API Gateway</text>
+  <text x="498.5" y="189" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">HTTP API</text>
+  <rect x="410" y="248" width="177" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="498.5" y="274" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Lambda authorizer</text>
+  <text x="498.5" y="294" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Перевірка origin header</text>
+  <rect x="410" y="371" width="177" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="498.5" y="397" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">EventBridge Scheduler</text>
+  <text x="498.5" y="417" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Хвилина, година, доба</text>
+  <rect x="659" y="143" width="205" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="761.5" y="169" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Lambda web · live</text>
+  <text x="761.5" y="189" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Django / Gunicorn</text>
+  <rect x="659" y="248" width="205" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="761.5" y="274" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Lambda manage</text>
+  <text x="761.5" y="294" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Міграції, очищення</text>
+  <rect x="659" y="371" width="205" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="761.5" y="397" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Lambda worker</text>
+  <text x="761.5" y="417" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">sendalerts, sendreports</text>
+  <rect x="939" y="143" width="190" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="1034.0" y="169" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Aurora PostgreSQL</text>
+  <text x="1034.0" y="189" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Приватний writer</text>
+  <rect x="939" y="278" width="190" height="64" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="1034.0" y="304" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">VPC endpoints</text>
+  <text x="1034.0" y="324" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Secrets Manager / SES SMTP</text>
+  <rect x="42" y="552" width="175" height="63" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="129.5" y="578" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">GitHub Actions</text>
+  <text x="129.5" y="598" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">OIDC, схвалення prod</text>
+  <rect x="244" y="552" width="146" height="63" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="317.0" y="578" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Amazon ECR</text>
+  <text x="317.0" y="598" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Один image digest</text>
+  <rect x="426" y="552" width="175" height="63" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="513.5" y="578" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">CloudWatch</text>
+  <text x="513.5" y="598" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Логи, метрики, alarms</text>
+  <rect x="634" y="552" width="155" height="63" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="711.5" y="578" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Amazon SNS</text>
+  <text x="711.5" y="598" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">Email про стан AWS</text>
+  <rect x="826" y="552" width="155" height="63" rx="12" fill="#fff" stroke="#91a6bb" stroke-width="1.1" />
+  <text x="903.5" y="578" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#182c42" text-anchor="middle">Amazon S3</text>
+  <text x="903.5" y="598" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="400" fill="#465970" text-anchor="middle">CloudFront access logs</text>
+  <text x="39" y="657" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#33465a" text-anchor="start">GitHub Actions просуває один digest з dev у prod після схвалення.</text>
+  <text x="39" y="680" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#33465a" text-anchor="start">CloudWatch збирає логи й метрики, CloudFront доставляє access logs у S3.</text>
+  <text x="940" y="362" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#33465a" text-anchor="start">HTTPS 443 → секрети</text>
+  <text x="940" y="383" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#33465a" text-anchor="start">SMTP 587 → листи</text>
+  <title>Healthchecks на AWS Lambda</title>
+</svg>

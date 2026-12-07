@@ -1,0 +1,153 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="healthchecks" name="AWS architecture">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1180" pageHeight="735">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Healthchecks на AWS Lambda" style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=28;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="24" y="8" width="520" height="40" />
+        </mxCell>
+        <mxCell id="subtitle" value="us-east-1 • однакова топологія для dev і prod" style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="24" y="45" width="520" height="25" />
+        </mxCell>
+        <mxCell id="vpc" value="ПРИВАТНА VPC • DEV АБО PROD" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=8;fillColor=#eef7f3;strokeColor=#bad8cb;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="636" y="80" width="521" height="385" />
+        </mxCell>
+        <mxCell id="ops" value="РЕЛІЗ І СПОСТЕРЕЖУВАНІСТЬ" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=8;fillColor=#f2f5fa;strokeColor=#d1dce9;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="23" y="493" width="1134" height="212" />
+        </mxCell>
+        <mxCell id="clients" value="&lt;b&gt;Клієнти&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Браузер, API, пінги&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="143" width="143" height="64" />
+        </mxCell>
+        <mxCell id="cf" value="&lt;b&gt;CloudFront&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;HTTPS / ACM&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="222" y="143" width="143" height="64" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;API Gateway&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;HTTP API&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="410" y="143" width="177" height="64" />
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;Lambda authorizer&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Перевірка origin header&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="410" y="248" width="177" height="64" />
+        </mxCell>
+        <mxCell id="scheduler" value="&lt;b&gt;EventBridge Scheduler&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Хвилина, година, доба&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="410" y="371" width="177" height="64" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Lambda web · live&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Django / Gunicorn&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="659" y="143" width="205" height="64" />
+        </mxCell>
+        <mxCell id="manage" value="&lt;b&gt;Lambda manage&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Міграції, очищення&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="659" y="248" width="205" height="64" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;Lambda worker&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;sendalerts, sendreports&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="659" y="371" width="205" height="64" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;Aurora PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Приватний writer&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="939" y="143" width="190" height="64" />
+        </mxCell>
+        <mxCell id="endpoints" value="&lt;b&gt;VPC endpoints&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Secrets Manager / SES SMTP&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="939" y="278" width="190" height="64" />
+        </mxCell>
+        <mxCell id="github" value="&lt;b&gt;GitHub Actions&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;OIDC, схвалення prod&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="42" y="552" width="175" height="63" />
+        </mxCell>
+        <mxCell id="ecr" value="&lt;b&gt;Amazon ECR&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Один image digest&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="244" y="552" width="146" height="63" />
+        </mxCell>
+        <mxCell id="cw" value="&lt;b&gt;CloudWatch&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Логи, метрики, alarms&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="426" y="552" width="175" height="63" />
+        </mxCell>
+        <mxCell id="sns" value="&lt;b&gt;Amazon SNS&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Email про стан AWS&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="634" y="552" width="155" height="63" />
+        </mxCell>
+        <mxCell id="s3" value="&lt;b&gt;Amazon S3&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;CloudFront access logs&lt;/span&gt;" style="html=1;fontFamily=Helvetica;fontColor=#182c42;rounded=1;arcSize=14;fillColor=#ffffff;strokeColor=#91a6bb;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="826" y="552" width="155" height="63" />
+        </mxCell>
+        <mxCell id="edge1" source="clients" target="cf" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge2" source="cf" target="api" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge3" source="api" target="web" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge4" source="api" target="auth" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=0.502825;exitY=1;entryX=0.502825;entryY=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge5" source="scheduler" target="manage" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.296875;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="613" y="390" />
+              <mxPoint x="613" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge6" source="scheduler" target="worker" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.59375;entryX=0;entryY=0.59375;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge7" source="web" target="db" value="TLS" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.4375;entryX=0;entryY=0.4375;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge8" source="manage" target="db" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.296875;entryX=0;entryY=0.6875;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="897" y="267" />
+              <mxPoint x="897" y="187" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge9" source="worker" target="db" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.296875;entryX=0;entryY=0.859375;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="883" y="390" />
+              <mxPoint x="883" y="198" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge10" source="web" target="endpoints" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=0.863415;exitY=1;entryX=0;entryY=0.234375;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="836" y="226" />
+              <mxPoint x="922" y="226" />
+              <mxPoint x="922" y="293" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge11" source="manage" target="endpoints" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.84375;entryX=0;entryY=0.484375;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="910" y="302" />
+              <mxPoint x="910" y="309" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge12" source="worker" target="endpoints" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.703125;entryX=0;entryY=0.75;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="921" y="416" />
+              <mxPoint x="921" y="326" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge13" source="github" target="ecr" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.492063;entryX=0;entryY=0.492063;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge14" source="cw" target="sns" value="" style="html=1;fontFamily=Helvetica;fontColor=#182c42;endArrow=block;endFill=1;strokeColor=#566b83;strokeWidth=1.6;exitX=1;exitY=0.492063;entryX=0;entryY=0.492063;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="note1" value="GitHub Actions просуває один digest з dev у prod після схвалення." style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="39" y="640" width="650" height="22" />
+        </mxCell>
+        <mxCell id="note2" value="CloudWatch збирає логи й метрики, CloudFront доставляє access logs у S3." style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="39" y="663" width="650" height="22" />
+        </mxCell>
+        <mxCell id="note3" value="HTTPS 443 → секрети" style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="940" y="345" width="190" height="22" />
+        </mxCell>
+        <mxCell id="note4" value="SMTP 587 → листи" style="html=1;fontFamily=Helvetica;fontColor=#182c42;text;align=left;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="940" y="366" width="190" height="22" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

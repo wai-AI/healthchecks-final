@@ -1,0 +1,19 @@
+﻿Estimate summary
+Upfront cost,Monthly cost,Total 12 months cost,Currency
+0,149.82999999999998,1797.96,USD
+,,* Includes upfront cost
+
+
+Detailed Estimate
+Group hierarchy,Region,Description,Service,Upfront,Monthly,First 12 months total,Currency,Status,Configuration summary
+My Estimate,US East (N. Virginia),Healthchecks dev — Aurora,Amazon Aurora PostgreSQL-Compatible DB,0,45,540.00,USD,,"Aurora PostgreSQL Cluster Configuration Options (Aurora Standard), Aurora PostgreSQL Serverless Version (ServerlessV2), Database Engine (Aurora PostgreSQL), Number of Aurora Capacity Units (ACUs) (0.5), Pricing strategy (OnDemand 1yr No Upfront), Storage amount (10 GB)"
+My Estimate,US East (N. Virginia),Healthchecks prod — Aurora,Amazon Aurora PostgreSQL-Compatible DB,0,68.3,819.60,USD,,"Aurora PostgreSQL Cluster Configuration Options (Aurora Standard), Aurora PostgreSQL Serverless Version (ServerlessV2), Database Engine (Aurora PostgreSQL), Number of Aurora Capacity Units (ACUs) (0.75), Pricing strategy (OnDemand 1yr No Upfront), Storage amount (20 GB)"
+My Estimate,US East (N. Virginia),Healthchecks dev — PrivateLink,VPN Connection,0,0,0.00,USD,,Working days per month (22)
+My Estimate,US East (N. Virginia),Healthchecks dev — PrivateLink,AWS PrivateLink,0,14.61,175.32,USD,,Number of VPC Interface endpoints per AWS region (2)
+My Estimate,US East (N. Virginia),Healthchecks prod — PrivateLink,VPN Connection,0,0,0.00,USD,,Working days per month (22)
+My Estimate,US East (N. Virginia),Healthchecks prod — PrivateLink,AWS PrivateLink,0,21.92,263.04,USD,,Number of VPC Interface endpoints per AWS region (3)
+
+
+
+Acknowledgement
+"* AWS Pricing Calculator provides only an estimate of your AWS fees and doesn't include any taxes that might apply. Your actual fees depend on a variety of factors, including your actual usage of AWS services."
